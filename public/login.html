@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>근태 시스템 로그인</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>근태 시스템 로그인</h1>
+
+    <form id="loginForm" class="card">
+      <label for="username">아이디</label>
+      <input type="text" id="username" required>
+
+      <label for="password">비밀번호</label>
+      <input type="password" id="password" required>
+
+      <button type="submit">로그인</button>
+      <p id="message" style="color:red; margin-top:10px;"></p>
+    </form>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const messageEl = document.getElementById('message');
+
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      messageEl.textContent = '로그인 확인 중...';
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          messageEl.textContent = data.message || '로그인 실패';
+          return;
+        }
+
+        messageEl.style.color = 'green';
+        messageEl.textContent = '로그인 성공';
+
+        if (data.user.role === 'manager') {
+          window.location.href = '/manager.html';
+        } else {
+          window.location.href = '/staff.html';
+        }
+      } catch (error) {
+        console.error(error);
+        messageEl.textContent = '서버 연결 오류가 발생했습니다.';
+      }
+    });
+  </script>
+</body>
+</html>

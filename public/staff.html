@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>내 근무시간 조회</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>내 근무시간 조회</h1>
+
+    <div class="card">
+      <h2>기간별 조회</h2>
+
+      <form id="myWorkForm">
+        <label for="startDate">시작일</label>
+        <input type="date" id="startDate" required>
+
+        <label for="endDate">종료일</label>
+        <input type="date" id="endDate" required>
+
+        <button type="submit">조회</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>조회 결과</h2>
+
+      <table id="myWorkTable">
+        <thead>
+          <tr>
+            <th>근무일</th>
+            <th>출근</th>
+            <th>퇴근</th>
+            <th>휴게(분)</th>
+            <th>총 근무시간</th>
+            <th>메모</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <p id="totalText" style="margin-top: 15px; font-weight: bold;">총 근무시간: 0시간 0분</p>
+      <p id="message"></p>
+    </div>
+
+    <div class="card">
+      <button id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <script>
+    function formatMinutesToHours(minutes) {
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return `${hours}시간 ${mins}분`;
+    }
+
+    document.getElementById('myWorkForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const messageEl = document.getElementById('message');
+      const totalText = document.getElementById('totalText');
+      const tbody = document.querySelector('#myWorkTable tbody');
+
+      messageEl.textContent = '';
+      tbody.innerHTML = '';
+      totalText.textContent = '총 근무시간: 0시간 0분';
+
+      const res = await fetch(`/api/my-work-logs?startDate=${startDate}&endDate=${endDate}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        messageEl.style.color = 'red';
+        messageEl.textContent = data.message || '조회 실패';
+        return;
+      }
+
+      if (data.logs.length === 0) {
+        messageEl.style.color = 'red';
+        messageEl.textContent = '해당 기간의 근무기록이 없습니다.';
+        return;
+      }
+
+      data.logs.forEach(log => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${log.work_date}</td>
+          <td>${log.start_time}</td>
+          <td>${log.end_time}</td>
+          <td>${log.break_minutes}</td>
+          <td>${formatMinutesToHours(log.total_minutes)}</td>
+          <td>${log.note || ''}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      totalText.textContent = `총 근무시간: ${formatMinutesToHours(data.total_minutes)}`;
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>
